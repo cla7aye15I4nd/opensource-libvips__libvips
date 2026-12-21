@@ -115,6 +115,13 @@ class TestConversion:
 
         self.run_binary(self.all_images, bandjoin)
 
+        # LABQ images are decoded to three bands before joining
+        labq = (pyvips.Image.black(8, 8, bands=3) + [50, 0, 0]).Lab2LabQ()
+        x = self.colour.bandjoin(labq)
+        assert x.bands == self.colour.bands + 3
+        x = labq.bandjoin(self.colour)
+        assert x.bands == 3 + self.colour.bands
+
     def test_bandjoin_const(self):
         x = self.colour.bandjoin(1)
         assert x.bands == 4
