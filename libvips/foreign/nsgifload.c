@@ -389,6 +389,12 @@ vips_foreign_load_nsgif_header(VipsForeignLoad *load)
 	case NSGIF_OK:
 		break;
 
+	case NSGIF_ERR_OOM:
+		/* Out of memory is not a problem with the file, so always fail.
+		 */
+		vips_foreign_load_nsgif_error(gif, result);
+		return -1;
+
 	default:
 		if (load->fail_on >= VIPS_FAIL_ON_WARNING) {
 			vips_foreign_load_nsgif_error(gif, result);
