@@ -201,6 +201,10 @@ vips_foreign_load_jxl_build(VipsObject *object)
 
 	jxl->runner = JxlThreadParallelRunnerCreate(NULL, vips_concurrency_get());
 	jxl->decoder = JxlDecoderCreate(NULL);
+	if (!jxl->runner || !jxl->decoder) {
+		vips_foreign_load_jxl_error(jxl, "JxlDecoderCreate");
+		return -1;
+	}
 
 	if (JxlDecoderSetParallelRunner(jxl->decoder,
 			JxlThreadParallelRunner, jxl->runner)) {
@@ -660,8 +664,10 @@ vips_foreign_load_jxl_fix_exif(VipsForeignLoadJxl *jxl)
 
 	size_t new_size = jxl->exif_size - 4 - offset + 6;
 	uint8_t *new_data;
-	if (!(new_data = VIPS_MALLOC(NULL, new_size)))
+	if (!(new_data = g_try_malloc(new_size))) {
+		vips_error("jxlload", "%s", _("out of memory"));
 		return -1;
+	}
 
 	memcpy(new_data, "Exif\0\0", 6);
 	memcpy(new_data + 6, jxl->exif_data + 4 + offset, new_size - 6);
