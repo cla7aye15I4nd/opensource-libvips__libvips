@@ -219,15 +219,13 @@ vips_foreign_load_png_set_header(VipsForeignLoadPng *png, VipsImage *image)
 	 */
 	xres = 72.0 / 25.4;
 	yres = 72.0 / 25.4;
-	if (!spng_get_phys(png->ctx, &phys)) {
-		/* unit 1 means pixels per metre, otherwise unspecified.
+	if (!spng_get_phys(png->ctx, &phys) &&
+		phys.unit_specifier == 1) {
+		/* unit 1 means pixels per metre, otherwise pHYs only gives the
+		 * pixel aspect ratio.
 		 */
-		xres = phys.unit_specifier == 1
-			? phys.ppu_x / 1000.0
-			: phys.ppu_x;
-		yres = phys.unit_specifier == 1
-			? phys.ppu_y / 1000.0
-			: phys.ppu_y;
+		xres = phys.ppu_x / 1000.0;
+		yres = phys.ppu_y / 1000.0;
 	}
 
 	vips_image_init_fields(image,

@@ -838,21 +838,16 @@ png2vips_header(Read *read, VipsImage *out, gboolean header_only)
 #endif /*PNG_APNG_SUPPORTED*/
 
 	/* Get resolution. Default to 72 pixels per inch, the usual png value.
+	 * An unknown unit means pHYs only gives the pixel aspect ratio, so
+	 * keep the default.
 	 */
-	unit_type = PNG_RESOLUTION_METER;
-	res_x = 72.0 / 2.54 * 100.0;
-	res_y = 72.0 / 2.54 * 100.0;
-	png_get_pHYs(read->pPng, read->pInfo, &res_x, &res_y, &unit_type);
-	switch (unit_type) {
-	case PNG_RESOLUTION_METER:
+	Xres = 72.0 / 25.4;
+	Yres = 72.0 / 25.4;
+	if (png_get_pHYs(read->pPng, read->pInfo,
+			&res_x, &res_y, &unit_type) &&
+		unit_type == PNG_RESOLUTION_METER) {
 		Xres = res_x / 1000.0;
 		Yres = res_y / 1000.0;
-		break;
-
-	default:
-		Xres = res_x;
-		Yres = res_y;
-		break;
 	}
 
 	/* Set VIPS header.

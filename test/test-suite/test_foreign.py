@@ -2,7 +2,9 @@
 import sys
 import os
 import shutil
+import struct
 import tempfile
+import zlib
 import pytest
 
 import pyvips
@@ -782,6 +784,29 @@ class TestForeign:
         im2 = pyvips.Image.new_from_buffer(buf, "")
 
         assert im.avg() == im2.avg()
+
+    @skip_if_no("pngload")
+    def test_png_phys(self):
+        def chunk(name, data):
+            return (struct.pack(">I", len(data)) + name + data +
+                    struct.pack(">I", zlib.crc32(name + data)))
+
+        def png_with_phys(ppu, unit):
+            return (b"\x89PNG\r\n\x1a\n" +
+                    chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)) +
+                    chunk(b"pHYs", struct.pack(">IIB", ppu, ppu, unit)) +
+                    chunk(b"IDAT", zlib.compress(b"\0\0")) +
+                    chunk(b"IEND", b""))
+
+        # unit 1 is pixels per metre
+        im = pyvips.Image.new_from_buffer(png_with_phys(11811, 1), "")
+        assert im.xres == pytest.approx(11.811)
+        assert im.yres == pytest.approx(11.811)
+
+        # unit 0 is just the pixel aspect ratio, so we keep the 72 dpi default
+        im = pyvips.Image.new_from_buffer(png_with_phys(11811, 0), "")
+        assert im.xres == pytest.approx(72 / 25.4)
+        assert im.yres == pytest.approx(72 / 25.4)
 
     @skip_if_no_apng
     def test_apng_load(self):
