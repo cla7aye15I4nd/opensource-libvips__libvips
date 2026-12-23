@@ -109,7 +109,7 @@ struct nsgif {
 	/** current number of frame holders */
 	uint32_t frame_holders;
 	/** allocated capacity of frames array */
-	uint32_t frame_capacity;
+	size_t frame_capacity;
 	/** background index */
 	uint32_t bg_index;
 	/** image aspect ratio (ignored) */
@@ -1280,26 +1280,18 @@ static struct nsgif_frame *nsgif__get_frame(
 		/* Allocate more memory */
 		size_t count = (size_t)frame_idx + 1;
 		if (count > gif->frame_capacity) {
-			size_t new_cap = gif->frame_capacity
-				? (size_t)gif->frame_capacity * 2
-				: 16;
+			/* Double, so that scanning n frames is O(n) */
+			size_t capacity = count < 16 ? 16 : count * 2;
 			struct nsgif_frame *temp;
 
-			if (new_cap < count) {
-				new_cap = count;
-			}
-			if (new_cap > UINT32_MAX ||
-					new_cap > SIZE_MAX / sizeof(*frame)) {
-				return NULL;
-			}
-			temp = realloc(gif->frames, new_cap * sizeof(*frame));
+			temp = realloc(gif->frames, capacity * sizeof(*frame));
 			if (temp == NULL) {
 				return NULL;
 			}
 			gif->frames = temp;
-			gif->frame_capacity = (uint32_t)new_cap;
+			gif->frame_capacity = capacity;
 		}
-		gif->frame_holders = (uint32_t)count;
+		gif->frame_holders = count;
 
 		frame = &gif->frames[frame_idx];
 
