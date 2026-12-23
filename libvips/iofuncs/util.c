@@ -473,16 +473,17 @@ vips_break_token(char *str, const char *brk)
 		p += strspn(p, brk);
 	}
 
-	/* There may be escaped break characters in str. Loop, squashing them
-	 * out.
+	/* There may be escaped break characters in str. Squash them out in a
+	 * single pass. If there's \\, we don't want to squash out the second \.
 	 */
-	for (q = strchr(str, '\\'); q && *q; q = strchr(q, '\\')) {
-		memmove(q, q + 1, strlen(q));
-
-		/* If there's \\, we don't want to squash out the second \.
-		 */
-		q += 1;
+	q = str;
+	for (char *r = str; *r; r++) {
+		if (*r == '\\' &&
+			!*++r)
+			break;
+		*q++ = *r;
 	}
+	*q = '\0';
 
 	return p;
 }
