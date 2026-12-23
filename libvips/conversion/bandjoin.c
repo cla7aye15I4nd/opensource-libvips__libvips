@@ -167,9 +167,16 @@ vips_bandjoin_build(VipsObject *object)
 
 			bandary->out_bands = 0;
 			for (i = 0; i < bandary->n; i++)
-				if (bandary->in[i])
-					bandary->out_bands +=
-						bandary->in[i]->Bands;
+				if (bandary->in[i]) {
+					int bands;
+
+					/* LABQ and RAD inputs are decoded to 3 bands by
+					 * vips_bandary_build().
+					 */
+					vips_image_decode_predict(bandary->in[i],
+						&bands, NULL);
+					bandary->out_bands += bands;
+				}
 		}
 	}
 
