@@ -666,14 +666,7 @@ vips_exif_double_to_rational(double value, ExifRational *rv)
 	/* We will usually set factors of 10, so use 1000 as the denominator
 	 * and it'll probably be OK.
 	 */
-	double scaled = value * 1000.0;
-
-	if (!isfinite(scaled) || scaled <= 0.0)
-		rv->numerator = 0;
-	else if (scaled >= (double) G_MAXUINT32)
-		rv->numerator = G_MAXUINT32;
-	else
-		rv->numerator = (ExifLong) scaled;
+	rv->numerator = VIPS_FCLIP(0, value * 1000, G_MAXUINT32);
 	rv->denominator = 1000;
 }
 
@@ -683,16 +676,7 @@ vips_exif_double_to_srational(double value, ExifSRational *srv)
 	/* We will usually set factors of 10, so use 1000 as the denominator
 	 * and it'll probably be OK.
 	 */
-	double scaled = value * 1000.0;
-
-	if (!isfinite(scaled))
-		srv->numerator = 0;
-	else if (scaled <= (double) G_MININT32)
-		srv->numerator = G_MININT32;
-	else if (scaled >= (double) G_MAXINT32)
-		srv->numerator = G_MAXINT32;
-	else
-		srv->numerator = (ExifSLong) scaled;
+	srv->numerator = VIPS_FCLIP(G_MININT32, value * 1000, G_MAXINT32);
 	srv->denominator = 1000;
 }
 
