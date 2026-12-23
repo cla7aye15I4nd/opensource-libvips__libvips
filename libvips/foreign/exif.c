@@ -56,6 +56,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 
 #include <vips/vips.h>
 #include <vips/buf.h>
@@ -665,7 +666,7 @@ vips_exif_double_to_rational(double value, ExifRational *rv)
 	/* We will usually set factors of 10, so use 1000 as the denominator
 	 * and it'll probably be OK.
 	 */
-	rv->numerator = value * 1000;
+	rv->numerator = VIPS_FCLIP(0, value * 1000, G_MAXUINT32);
 	rv->denominator = 1000;
 }
 
@@ -675,7 +676,7 @@ vips_exif_double_to_srational(double value, ExifSRational *srv)
 	/* We will usually set factors of 10, so use 1000 as the denominator
 	 * and it'll probably be OK.
 	 */
-	srv->numerator = value * 1000;
+	srv->numerator = VIPS_FCLIP(G_MININT32, value * 1000, G_MAXINT32);
 	srv->denominator = 1000;
 }
 
